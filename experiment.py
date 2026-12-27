@@ -480,8 +480,8 @@ def main() -> None:
             print(f"  {pair_name} | {metric}: {stats['mean_difference_a_minus_b']:.3f} "
                   f"CI {interval_text}; wins {stats['wins_a']}/{stats['wins_b']}/{stats['ties']}")
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
-    names = ["No prior-task replay", "Random replay", "Class-balanced replay", "Prioritized replay"]
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.5))
+    names = ["No prior replay", "Random replay", "Class-balanced", "Prioritized"]
     keys = list(methods)
     acc = [summary[k]["mean_final_accuracy"] * 100 for k in keys]
     forget = [summary[k]["mean_forgetting"] * 100 for k in keys]
@@ -492,9 +492,11 @@ def main() -> None:
     axes[1].bar(names, forget)
     axes[1].set_title("Forgetting (all six outputs)")
     axes[1].set_ylabel("Forgetting (percentage points)")
-    axes[1].tick_params(axis="x", rotation=15)
-    fig.suptitle(f"ReplayLab — mean across {args.seeds} seeds")
-    fig.tight_layout()
+    for axis in axes:
+        axis.tick_params(axis="x", labelsize=10)
+        plt.setp(axis.get_xticklabels(), rotation=25, ha="right")
+    fig.suptitle(f"memory replay — mean across {args.seeds} seeds")
+    fig.tight_layout(rect=(0, 0.04, 1, 0.94))
     fig.savefig(out / "comparison.png", dpi=160)
     print(f"\nSaved results to: {out.resolve()}")
 

@@ -1,6 +1,6 @@
-# ReplayLab v1 — starter experiment
+# memory replay
 
-ReplayLab tests whether replaying previously learned examples can help a small artificial neural network avoid forgetting earlier tasks.
+memory replay tests whether replaying previously learned examples can help a small artificial neural network avoid forgetting earlier tasks.
 
 ## What the experiment compares
 
