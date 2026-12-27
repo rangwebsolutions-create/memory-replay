@@ -4,13 +4,14 @@ ReplayLab tests whether replaying previously learned examples can help a small a
 
 ## What the experiment compares
 
-The network learns six simple black-and-white pattern classes in three stages. After each stage, we compare three approaches:
+The network learns six simple black-and-white pattern classes in three stages. After each stage, we compare four approaches:
 
 1. **No prior-task replay:** during a short extra practice phase, the network practises only examples for the current task, sampled from its stored examples.
 2. **Random replay:** it practises examples sampled randomly from a small memory of examples seen so far.
-3. **Prioritized replay:** it practises a mixture of examples it currently finds difficult and randomly selected examples.
+3. **Class-balanced replay:** it samples equally from each class currently in memory.
+4. **Prioritized replay:** it practises a mixture of examples it currently finds difficult and randomly selected examples.
 
-Each method receives 40 consolidation updates per task, with exactly 48 examples in every update. Task-training shuffles use a separate random generator from replay sampling, so the same seed gives all methods the same task-training examples in the same order. Random replay samples from the full memory. Prioritized replay uses 24 currently high-loss memory examples and 24 randomly sampled memory examples; the random half can overlap the high-loss half.
+Each method receives 40 consolidation updates per task, with exactly 48 examples in every update. All consolidation sampling is with replacement. Task-training shuffles use a separate random generator from replay sampling, so the same seed gives all methods the same task-training examples in the same order. Random replay samples from the full memory. Class-balanced replay gives each stored class the same number of draws. Prioritized replay draws 24 examples from its 24 highest-loss stored examples and 24 random memory examples; either half can contain duplicate examples. For each update, the results record what fraction of those 24 high-loss draws came from earlier tasks.
 
 The number of optimizer updates and training batch sizes are matched. Prioritized replay does extra work at each consolidation update to calculate losses over the full memory and sort examples by loss. This experiment therefore does not match total computation time.
 
@@ -47,7 +48,13 @@ Use multiple seeds only after the one-seed test runs successfully:
 python experiment.py --seeds 5
 ```
 
-Results are written to the `results` folder: individual run data (`runs.json`), method summaries (`summary.csv` and `summary.json`), paired per-seed differences (`paired_comparison.csv` and `summary.json`), and a comparison chart. Paired summaries include average differences, standard deviations, and win/tie counts for accuracy and forgetting. A positive accuracy difference means method A scored higher than method B; a negative forgetting difference means method A forgot less. Standard deviation is unavailable with one seed and is recorded as `null` in JSON.
+Run 30 seeds for a more stable comparison:
+
+```powershell
+python experiment.py --seeds 30
+```
+
+Results are written to the `results` folder: individual run data (`runs.json`), method summaries (`summary.csv` and `summary.json`), paired per-seed differences (`paired_comparison.csv` and `summary.json`), and a comparison chart. The summaries include the existing all-six-output score, task-incremental and class-incremental accuracy and forgetting, plus paired differences and their 95% confidence intervals. Per-task forgetting is recorded for all three tasks; the final task is zero because there is no later checkpoint where it could be forgotten. Task-incremental evaluation knows which task an example belongs to and compares only that task's two outputs. Class-incremental evaluation allows all classes introduced so far to compete. Paired confidence intervals use a Student-t interval across per-seed differences; the standard deviation and interval are unavailable with one seed.
 
 ## Research question
 
@@ -55,12 +62,12 @@ With the same per-class memory limit and matched optimizer updates, does combini
 
 ## Evaluation note
 
-The current accuracy calculation chooses among all six output classes at every stage, including classes not introduced yet. Early scores can be lowered when the model predicts a future class, and the forgetting calculation compares those early scores with final scores made across all six classes. This can understate forgetting or make it appear negative. The current metric is retained for this version so results remain comparable to the original experiment. A scientifically clearer task-incremental evaluation would restrict predictions to the two classes of the task being measured at every checkpoint (with task identity known), then calculate retention using that same two-class choice set. That measures within-task retention and should be reported as a different evaluation protocol if added later.
+The original all-six-output score still chooses among all six outputs at every stage, including classes not introduced yet. Early scores can be lowered when the model predicts a future class. The new task-incremental metric uses the task's two outputs at every checkpoint, which measures within-task retention when the task ID is known. The class-incremental metric restricts choices to classes introduced so far at each stage. Its forgetting values include the effect of new classes entering the choice set, which is part of class-incremental performance. Compare the two forgetting measures as answers to different evaluation questions.
 
 ## Current limitations
 
 - The dataset is synthetic and deliberately small; results may not generalize to real-world tasks.
 - The model is a small classifier, not a model of the hippocampus or human sleep.
 - The prioritized-replay approach is a candidate heuristic, not a claim of biological accuracy or novelty.
-- Accuracy currently includes not-yet-introduced classes in its choice set; see the evaluation note.
-- Results must be repeated and carefully interpreted. Paired differences help compare methods on the same seeds, but five seeds are still a small sample. Do not assume prioritized replay will win.
+- The original all-six-output metric includes not-yet-introduced classes; use the two new protocols to interpret retention from different perspectives.
+- Results must be repeated and carefully interpreted. Paired differences compare methods on the same seeds. Do not assume prioritized replay will win.
